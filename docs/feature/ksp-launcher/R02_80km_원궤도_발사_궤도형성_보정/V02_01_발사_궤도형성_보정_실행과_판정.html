@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>V02_01 발사·궤도 형성·보정 실행과 판정</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #d9dee4; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d9dee4; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; white-space: nowrap; }
+  .pass { color: #0b7a3b; font-weight: 600; white-space: nowrap; }
+  .fail { color: #b42318; font-weight: 600; white-space: nowrap; }
+  .skip { color: #8a6100; font-weight: 600; white-space: nowrap; }
+  .summary { border: 1px solid #d9dee4; border-left: 6px solid #0b7a3b; background: #f7faf8; padding: 12px 16px; margin: 12px 0 20px; }
+  .summary.bad { border-left-color: #b42318; background: #fdf6f5; }
+  .summary.warn { border-left-color: #8a6100; background: #fdfaf2; }
+  .summary p { margin: 4px 0; }
+  .counts span { display: inline-block; margin-right: 16px; }
+  .meta { width: auto; font-size: 13px; color: #52606d; }
+  .meta th, .meta td { border: none; padding: 2px 12px 2px 0; background: none; }
+  details { border: 1px solid #d9dee4; border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 8px 0; font-size: 14px; }
+  summary b { margin-right: 8px; }
+  details p, details li { font-size: 14px; }
+  figure { margin: 12px 0; }
+  figure img { max-width: 100%; border: 1px solid #d9dee4; }
+  figcaption { font-size: 13px; color: #52606d; }
+</style>
+</head>
+<body>
+
+<h1>V02_01 발사·궤도 형성·보정 실행과 판정</h1>
+
+<div class="summary">
+  <p><strong>수용 기준 `R02-A1`~`R02-A9` 전부 통과 — 발사→상승→원궤도화→노드 보정 2회가 계획대로 수행되고 최종 궤도가 80,000 m의 ±300 m 안에 들어 통과 판정한다.</strong></p>
+  <p class="counts"><span class="pass">통과 9</span><span class="fail">미달 0</span><span class="skip">미확인 0</span></p>
+  <p>정해야 할 것: 없음</p>
+</div>
+
+<table class="meta">
+  <tr><th>태스크</th><td>T02_01</td></tr>
+  <tr><th>확인한 날짜</th><td>2026-12-06</td></tr>
+  <tr><th>확인한 커밋</th><td>기준점 2f368a2 + 작업 트리(커밋 없음)</td></tr>
+  <tr><th>차수</th><td>1</td></tr>
+</table>
+
+<h2>판정</h2>
+<table>
+  <tr><th>ID</th><th>기준</th><th>결과</th><th>근거</th></tr>
+  <tr><td>`R02-A1`</td><td>발사 직전 `get_status`가 준비 완료이고 실행 중인 계획이 없다는 확인이 보고서에 기록되어 있다</td><td class="pass">통과</td><td>발사 직전 시점의 `get_status`(`scene=FLIGHT`, `ready=true`, `plan=null`, 기체 `sdd-hammer-orbiter-80` PRELAUNCH 82.3 m)는 구현 보고 단계 1에 기록돼 있다. 지금은 비행이 끝나 `plan`이 id 6(completed)이므로 이 기준은 시점 기록으로 판정했다(아래 자세히).</td></tr>
+  <tr><td>`R02-A2`</td><td>발사된 기체가 `sdd-hammer-orbiter-80`이고 LaunchPad에서 발사 뒤 비행 장면의 PRELAUNCH 상태이다</td><td class="pass">통과</td><td>`debug_launch` 응답 원문(`accepted=true`, `craft` `sdd-hammer-orbiter-80`, `site` `LaunchPad`)과 폴링 결과(`scene=FLIGHT`, `ready=true`), 발사 시점 `get_flight`(MET 0, 고도 82.30 m, 상황 PRELAUNCH)가 구현 보고 단계 2에 있다. 현재 상태는 기체가 ORBITING으로 비행이 이어진 뒤의 모습이라 시점 기록으로 판정했다.</td></tr>
+  <tr><td>`R02-A3`</td><td>제출된 계획의 단계와 상승 파라미터가 `D02_01` 결정 2와 같다</td><td class="pass">통과</td><td>계획 1 원문이 `D02_01` 결정 2·태스크 단계 3의 원문과 글자까지 같다(ascend `apoapsis_m` 80,000·`heading` 90·`max_q_kpa` 12·`max_aoa_deg` 2·`auto_stage` true, warp `to` apoapsis·`lead_s` 60, circularize `auto_stage` true).당시의 `get_plan` `current` 대조는 구현 보고 단계 3에 있다.</td></tr>
+  <tr><td>`R02-A4`</td><td>상승·원궤도화 계획의 `end_reason`, 계획 종료 시 기체 상황, 그때 읽은 원지점·근지점과 궤도 형성 판단 결과가 보고서에 기록되어 있다</td><td class="pass">통과</td><td>현재 이벤트 로그에서 계획 1(id 4)의 `plan_completed`(`end_reason` `completed`, seq 51)를 확인했고, 계획 종료 직후 `get_flight`(UT 5413.2, 상황 ORBITING, 원지점 78,494.6 / 근지점 78,048.3 m)과 "보정 필요" 판단은 구현 보고 단계 5에 있다.</td></tr>
+  <tr><td>`R02-A5`</td><td>±300 m 밖이면 보정이 노드 두 개 방법(`tolerance_mps` 0.1)으로 수행되고 그 사실이 보고서에 기록되어 있다</td><td class="pass">통과</td><td>형성 궤도가 −1,505/−1,952 m로 밖이어서 보정 수행: `create_node` 2회의 응답 원문, 계획 2·3 원문(`execute_node` `tolerance_mps` 0.1), `node_executed` 이벤트 2건(seq 57·66)의 planned/actual 값이 구현 보고 단계 6에 있고 현재 이벤트 로그와 일치한다.</td></tr>
+  <tr><td>`R02-A6`</td><td>보정 후 궤도가 ±300 m 밖이었다면 두 번째 보정 없이 멈췄다는 것이, 안이었다면 추가 보정 호출이 없다는 것이 보고서에 기록되어 있다</td><td class="pass">통과</td><td>최종 궤도가 ±300 m 안이어서 추가 보정 호출이 없는 경로다. 현재 `get_plan` `last`가 계획 3(id 6)이고 그 뒤 계획이 없으며 `get_nodes`가 빈 목록인 것으로도 뒷받침된다.</td></tr>
+  <tr><td>`R02-A7`</td><td>통과 판정이 원지점·근지점이 각각 80,000 m의 ±300 m 안에 있는 것으로만 내려졌고 판정 결과가 보고서에 기록되어 있다</td><td class="pass">통과</td><td>최종 궤도(UT 7183.22) 원지점 79,918.05 m(−81.95), 근지점 79,809.58 m(−190.42) — 둘 다 ±300 m 안이라 통과. 현재 재읽기(UT 7654.4)에서도 −99.45/−193.80 m로 안쪽이고, 이심률·경사는 판정에 쓰지 않고 수치만 기록했다.</td></tr>
+  <tr><td>`R02-A8`</td><td>도구 실패·`completed` 아닌 종료·궤도 형성 미달이 있었다면 되돌림·재발사·재시도 없이 원문과 그때 상태가 보고되었다는 것이 보고서에 기록되어 있다</td><td class="pass">통과</td><td>발생한 경우가 없어 "실패 없음"으로 기록한다: 이벤트 로그 seq 36~69에서 세 계획 모두 `plan_completed` `end_reason` `completed`, `parts_lost` 이벤트 없음, 도구 거부·오류 0회(구현 보고 "실패·이상" 절).</td></tr>
+  <tr><td>`R02-A9`</td><td>보고서에 계획 원문, 주요 이벤트, 최종 궤도(원지점·근지점·이심률·경사), 남은 Δv, 판정 결과가 기록되어 있다</td><td class="pass">통과</td><td>구현 보고의 `V02_01` 재료 목록 다섯 부위를 하나씩 대조했다: 계획 원문 3건, 주요 이벤트(전체 seq 36~69는 현재 이벤트 로그에서 재확인), 최종 궤도 4개 수치, 남은 Δv 1,897.27 m/s(현재 `get_flight`의 1,897.2709 m/s와 일치), 판정 결과 통과 — 모두 재료에 있다(이 보고서의 "측정"·"자세히"에 싣는다).</td></tr>
+</table>
+
+<h2>정해야 할 것</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+<h2>자세히</h2>
+
+<details>
+  <summary><b>`R02-A1`</b> 발사 직전 `get_status`의 준비 완료·계획 없음 확인</summary>
+  <p>검증 방법 표가 가리키는 시점(단계 2의 `debug_launch` 호출 전)의 `get_status`는 지금 다시 부를 수 없는 시점의 증거다(비행이 끝나 현재 `plan`은 id 6 completed). 구현 보고 단계 1의 기록으로 판정한다: `get_status` 응답에 `scene=FLIGHT`, `ready=true`, `not_ready_reason=null`, `mod.ok=true`, `plan=null`, 컨트롤러 미부착(`attached=false`), 기체 `sdd-hammer-orbiter-80` 상황 PRELAUNCH 고도 82.3 m(스펙 전제와 일치)이 적혀 있다. 2026-12-06 현재 `get_status` 재호출로 브리지와 기체가 그대로 살아 있음(`mod.ok=true`, `ready=true`, 기체 `sdd-hammer-orbiter-80` ORBITING, session_id 11 — 구현 보고 "끝난 뒤 게임 상태"와 일치)을 확인했다.</p>
+</details>
+
+<details>
+  <summary><b>`R02-A2`</b> 발사 응답과 발사 뒤 상태(PRELAUNCH, 고도 약 82 m)</summary>
+  <p>구현 보고 단계 2의 시점 기록으로 판정한다(발사 자체는 지금 다시 하지 않는다). `debug_launch`(`craft` `sdd-hammer-orbiter-80`, `facility` `VAB`, `site` `LaunchPad`) 응답 원문: `{"ok":true,"data":{"accepted":true,"craft":"sdd-hammer-orbiter-80","site":"LaunchPad","path":"...\\saves\\Test\\Ships\\VAB\\sdd-hammer-orbiter-80.craft"}}` — 기대 결과(`accepted=true`, 기체, LaunchPad)와 같다. 폴링 1번째부터 `scene=FLIGHT`, `ready=true`, 기체 상황 PRELAUNCH, 고도 82.3 m, `get_flight` 발사 시점 UT 5138.76·MET 0·고도 82.30 m·질량 17.36 t. 호출 직전 `get_status` 재확인 기록도 있다. 현재 `get_status`에서 기체 이름이 같은지 확인했다.</p>
+</details>
+
+<details>
+  <summary><b>`R02-A3`</b> 계획 1 원문과 `D02_01` 결정 2의 파라미터 대조</summary>
+  <p>구현 보고에 있는 제출 원문을 태스크 단계 3·`D02_01` 결정 2의 원문과 직접 비교했다: 세 step의 종류(`ascend`·`warp`·`circularize`)와 파라미터(`apoapsis_m` 80000, `heading` 90, `max_q_kpa` 12, `max_aoa_deg` 2, `auto_stage` true / `to` `apoapsis`, `lead_s` 60 / `auto_stage` true)가 글자까지 같다 — 다름 없음.당시의 `get_plan` `current`의 step 수·종류·파라미터 대조 결과는 구현 보고 단계 3에 있다(plan id 4, `state=pending`, step 3개, `submitted_ut=5145.54`). 지금 `get_plan` `current`는 null(비행 종료)이라 시점 기록으로 판정한다.</p>
+</details>
+
+<details>
+  <summary><b>`R02-A4`</b> 계획 1의 `end_reason` `completed`와 궤도 형성 판단 기록</summary>
+  <p>현재 이벤트 로그(`get_flight_events`)에서 확인: seq 51 `plan_completed` UT 5387.92, `plan_id` 4, `end_reason` `completed`, `detail` null. 계획 1 종료 시점의 기체 상황·궤도는 구현 보고 단계 5의 `get_flight` 기록(UT 5413.2, MET 267.5, 상황 ORBITING, 원지점 78,494.6 / 근지점 78,048.3 m, 이심률 0.000329, 경사 0.36196°)으로 판정한다. 판단 결과: 80,000 m 대비 −1,505.4 / −1,951.7 m로 둘 다 ±300 m 밖 → 보정 필요(단계 6 수행). 현재 `get_plan` `last`는 계획 3(id 6)이라 계획 1 자신의 `last` 스냅숏은 없지만, 이벤트 로그의 `plan_completed`가 같은 사실을 준다.</p>
+</details>
+
+<details>
+  <summary><b>`R02-A5`</b> 보정 수행(노드 두 개, `tolerance_mps` 0.1)과 기록</summary>
+  <p>보정 필요 경로로 수행됐다. 구현 보고 단계 6의 시점 기록 + 현재 이벤트 로그 대조:</p>
+  <ul>
+    <li>노드 1: `create_node`(`at` `periapsis`, `goal` `apoapsis_m` 80000) 응답 원문(Δv 1.2646 m/s, 목표 후 궤도 apo 80,000.0 m)이 보고서 재료에 있다.</li>
+    <li>계획 2(warp to node lead_s 60 → execute_node tolerance_mps 0.1): plan id 5, seq 57 `node_executed` — planned apo 80,000.02 / actual apo 79,925.18 m(계획 대비 −74.8 m, 진단 비행의 −118 m과 같은 패턴), seq 60 `plan_completed` `end_reason` `completed`.</li>
+    <li>노드 2: `create_node`(`at` `apoapsis`, `goal` `circular` true) 응답 원문(Δv 1.5810 m/s)이 있다. 계획 3: plan id 6, seq 66 `node_executed` — planned apo 79,925.83 / actual apo 79,921.78, per 79,808.46 m, seq 69 `plan_completed` `completed`.</li>
+    <li>`node_executed` 이벤트 2건, 두 계획 모두 `tolerance_mps` 0.1·`completed` — 현재 이벤트 로그(seq 52~69)에서 값이 구현 보고와 일치함을 확인했다. 지금 `get_nodes`는 빈 목록(보정 노드 모두 소진).</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>`R02-A6`</b> 추가 보정 호출 없음</summary>
+  <p>보정 후 최종 궤도가 ±300 m 안이어서 "추가 보정 호출 없이 단계 7 판정으로 간다" 경로다. 구현 보고 단계 6: "보정 후에도 ±300 m 밖이 아니었으므로 추가 보정 호출은 하지 않았다." 현재 게임 상태가 뒷받침한다: `get_plan` `last`가 계획 3(id 6, `completed`)이고 그 뒤에 제출된 계획이 없으며(`plan_submitted` 이벤트가 seq 61이 마지막), `get_nodes` 빈 목록 — 보정 이후 `create_node`·`submit_plan` 호출이 없다.</p>
+</details>
+
+<details>
+  <summary><b>`R02-A7`</b> 최종 궤도 ±300 m 판정과 판정 기준(이심률·경사 미사용)</summary>
+  <p>판정 시점의 최종 궤도(구현 보고, 계획 3 종료 뒤 `get_flight` UT 7183.22): 원지점 79,918.05 m(80,000 m 대비 −81.95 m), 근지점 79,809.58 m(−190.42 m) — 각각 ±300 m 안 → 통과. 2026-12-06 현재 `get_flight` 재호출(UT 7654.4): 원지점 79,900.55 m(−99.45), 근지점 79,806.20 m(−193.80) — 역시 안쪽이고, 시점 간 차이는 약 17/3 m로 구현 보고가 기록한 대기 중 표류(약 3~4 m) 수준과 같은 크기다. 판정에는 원지점·근지점 두 수치만 썼고, 이심률(현재 0.0000694)·경사(현재 0.36196°)는 판정 기준에 포함하지 않고 수치만 기록했다(`D02_01` 결정 1·5).</p>
+</details>
+
+<details>
+  <summary><b>`R02-A8`</b> 실패·재시도 없음</summary>
+  <p>발생하지 않은 경우이므로 "실패 없음"으로 기록한다(`T01_01` `R01-A12` 형식). 근거: (나) 현재 이벤트 로그 seq 36~69 전체를 확인 — 세 계획(id 4·5·6) 모두 `plan_completed` `end_reason` `completed`, `parts_lost` 이벤트 0건, 거부·중단 이벤트 없음. (라) 구현 보고 "실패·이상" 절: 도구 호출 실패·거부·`mod_unreachable` 0회, 재시도·우회·revert·재발사·값을 바꿔 다시 시도하는 호출 없음, 기체(.craft) 수정과 `debug_set_orbit` 등 치트 없음, 장면 변경 호출(`debug_launch`) 전에 `get_status` 확인함, 시간만 보내는 명령 미사용.</p>
+</details>
+
+<details>
+  <summary><b>`R02-A9`</b> 검증 보고서 재료 다섯 부위 대조</summary>
+  <p>구현 보고의 "`V02_01` 재료 목록"을 `R02-A9` 항목과 하나씩 견줬다: ① 계획 원문 3건 — §단계 3(계획 1)·§단계 6(계획 2·3)에 원문 그대로 있고 태스크의 원문과 일치. ② 주요 이벤트 — 이번 비행 seq 36~69; 보고서에는 주요 이벤트(계획 제출·스테이지·각 step 완료·`node_executed`·`plan_completed`)가 싣고 있고, `step_started`/`step_completed` 중간 이벤트 일부는 생략돼 있지만 현재 이벤트 로그(`get_flight_events`, last_seq 69)에서 전부 다시 얻을 수 있어 이 보고서 "측정" 절에 요약을 실었다. ③ 최종 궤도 — 원지점 79,918.05 / 근지점 79,809.58 / 이심률 0.0000798 / 경사 0.36196° (§최종 궤도·판정). ④ 남은 Δv — 1,897.27 m/s(진공, UT 7183.22); 현재 `get_flight`의 stage `delta_v_mps` 1,897.2709 m/s와 일치. ⑤ 판정 결과 — 통과(−82.0 / −190.4 m). 다섯 부위 모두 재료에 있다.</p>
+</details>
+
+<h2>측정</h2>
+
+<p>최종 궤도(판정 시점: 계획 3 종료 뒤 `get_flight`, UT 7183.22 — 구현 보고 기록 / 2026-12-06 현재 재읽기 UT 7654.4 대조):</p>
+<table>
+  <tr><th>항목</th><th>판정 시점(UT 7183.22)</th><th>현재 재읽기(UT 7654.4)</th><th>80,000 m 대비(판정 시점)</th></tr>
+  <tr><td>원지점</td><td>79,918.05 m</td><td>79,900.55 m</td><td>−81.95 m(±300 m 안)</td></tr>
+  <tr><td>근지점</td><td>79,809.58 m</td><td>79,806.20 m</td><td>−190.42 m(±300 m 안)</td></tr>
+  <tr><td>이심률(판정 기준 아님)</td><td>0.0000798</td><td>0.0000694</td><td>—</td></tr>
+  <tr><td>경사(판정 기준 아님)</td><td>0.36196°</td><td>0.36196°</td><td>—</td></tr>
+  <tr><td>주기</td><td>1,874.25 s</td><td>1,874.20 s</td><td>—</td></tr>
+  <tr><td>남은 Δv(진공)</td><td>1,897.27 m/s</td><td>1,897.27 m/s</td><td>—</td></tr>
+  <tr><td>질량 / 상황</td><td>1.498 t / ORBITING</td><td>1.498 t / ORBITING</td><td>—</td></tr>
+</table>
+
+<p>보정에 쓴 Δv ≈ 1,899.95 − 1,897.27 ≈ 2.7 m/s(진공 합계 차이 근사 — 진단 비행 2.6 m/s와 같은 수준).</p>
+
+<p>주요 이벤트(현재 이벤트 로그로 확인, seq 36~69): 계획 1(id 4) seq 36~51 — `plan_submitted`(UT 5145.54, step 3) → 단계 2 점화(seq 38) → Hammer 분리(seq 39, MET 74.6) → `ascend_completed`(seq 40, 최대 동압 11.577 kPa, 최대 받음각 13.564°) → `warp_completed`(seq 43) → `hold_released`(seq 46) → 단계 0 점화(seq 47) → `circularize_completed`(seq 48, `remaining_dv_mps` 0.470) → `plan_completed`(seq 51, `completed`). 계획 2(id 5) seq 52~60 — `warp_completed`(seq 54) → `node_executed`(seq 57, planned apo 80,000.02 / actual 79,925.18) → `plan_completed`(seq 60, `completed`). 계획 3(id 6) seq 61~69 — `warp_completed`(seq 63) → `node_executed`(seq 66, planned apo 79,925.83 / actual 79,921.78, per 79,808.46) → `plan_completed`(seq 69, `completed`). `parts_lost` 이벤트 없음.</p>
+
+<p>위험 절의 미해결 관찰값(이번 비행, 원인 미확인 — kspbridge 저장소 소유, 여기서는 기록만): 첫 노드 실행 후 원지점이 계획보다 −74.8 m(진단 비행 −118 m) / 대기 중 표류 약 3 m(48초 표본, 진단 비행 3~4 m) / 원궤도화 연소가 원지점 약 20초 전에 시작해 형성 궤도가 목표보다 약 1.5 km 낮음(노드로 보정됨) / coast 중 최대 받음각 13.564°(공식 초과량 0.046°, `max_aoa_limit_deg` null) / 보정 후 이심률 0.0000798.</p>
+
+<h2>확인하지 못한 것</h2>
+<ul>
+  <li>없음. 다만 발사 직전 `get_status`(`R02-A1`), `debug_launch` 응답과 발사 직후 상태(`R02-A2`), 계획 1 제출당시의 `get_plan` `current`(`R02-A3`)는 표가 가리킨 시점의 증거를 지금 다시 부를 수 없어(비행이 끝남) 구현 보고의 시점 기록으로 판정했다 — 각 판정 줄에 그 사실을 적었다. 시점의 값은 현재 이벤트 로그·현재 게임 상태와 모순이 없다.</li>
+</ul>
+
+<h2>환경과 남긴 것</h2>
+<details>
+  <summary>확인한 환경, 끝난 뒤의 상태</summary>
+  <ul>
+    <li>KSP 1.12.5 + kspbridge(mod_logic `0.1.335.31579`), 세이브 `Test`, 기체 `sdd-hammer-orbiter-80` 상황 ORBITING. 검증은 읽기 전용 MCP 호출만 사용: `get_status`, `get_plan`, `get_flight`, `get_nodes`, `get_flight_events`(2회). 기체·계획을 바꾸는 호출(`debug_launch`, `submit_plan`, `create_node`, `debug_revert` 등)은 하지 않았고, 비행도 다시 하지 않았다.</li>
+    <li>검증 중 게임 상태를 바꾸는 작업이 없어 되돌린 것은 없다. 셸 확인도 하지 않았다(워크스페이스 파일 변경 없는 검증).</li>
+    <li>남긴 것: 이 검증 보고서(`V02_01_발사_궤도형성_보정_실행과_판정.html`)와 판정에 따라 맞춘 문서(스펙 `R02`, 태스크 `T02_01`, 번호 대장). 캡처가 없어 캡처 폴더는 만들지 않았다.</li>
+  </ul>
+</details>
+
+<h2>앞 차수</h2>
+<ul>
+  <li>없음</li>
+</ul>
+
+</body>
+</html>
